@@ -1,0 +1,487 @@
+{
+  "name": "My workflow 3",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -720,
+        160
+      ],
+      "id": "dbaf6a5c-2da5-43ee-abfc-2e331bc157d4",
+      "name": "Telegram Trigger",
+      "webhookId": "82165d2c-f602-4c9b-87de-cf9ed03bb097",
+      "credentials": {
+        "telegramApi": {
+          "id": "FD7kgDEG96fdlJPA",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Load existing list from global data store\nlet ids = $getWorkflowStaticData('global').subscribers || [];\n\n// Get the incoming ID from JSON\nconst incomingId = $json.from_id;\n\n// If it's not already in the list, add it\nif (!ids.includes(incomingId)) {\n    ids.push(incomingId);\n}\n\n// Save updated list back to storage\n$getWorkflowStaticData('global').subscribers = ids;\n\n// Return confirmation\nreturn [{\n    json: {\n        id: incomingId,\n        message: \"You are now subscribed to daily weather updates! 🌤\"\n    }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        176,
+        160
+      ],
+      "id": "a653091a-75f9-474d-b404-3c989ab147f8",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1Kj6wtbfPEQKgLEXhVTnXLFmKhgK2miCzoODIa-s7HwM",
+          "mode": "list",
+          "cachedResultName": "mausam users",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Kj6wtbfPEQKgLEXhVTnXLFmKhgK2miCzoODIa-s7HwM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Kj6wtbfPEQKgLEXhVTnXLFmKhgK2miCzoODIa-s7HwM/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id": "={{$json[\"id\"]}}"
+          },
+          "matchingColumns": [
+            "chat_id"
+          ],
+          "schema": [
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        400,
+        160
+      ],
+      "id": "5aba7e36-9376-4c82-89f1-17066a80acdd",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "DPOhW2XzLrw4kAZ6",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.open-meteo.com/v1/forecast?latitude=26.4499&longitude=80.3319&current=temperature_2m,wind_speed_10m&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -496,
+        672
+      ],
+      "id": "b4f26aa6-046e-4c8e-a995-9fb9e3afb8df",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get data from previous HTTP Request node\nconst data = $input.item.json;\n\n// Extract current details\nconst temperature = data.current.temperature_2m;\nconst windSpeed = data.current.wind_speed_10m;\n\n// Find humidity from hourly data at current time index\nconst currentTimeIndex = data.hourly.time.indexOf(data.current.time);\nconst humidity = currentTimeIndex >= 0 ? data.hourly.relative_humidity_2m[currentTimeIndex] : \"N/A\";\n\n// Convert ISO time to readable IST\nconst reportTime = new Date(data.current.time).toLocaleString(\"en-IN\", {\n  timeZone: \"Asia/Kolkata\",\n  hour12: true\n});\n\n// Emoji based on temperature\nlet tempEmoji = \"🌤\";\nif (temperature >= 35) tempEmoji = \"🔥\";\nelse if (temperature <= 20) tempEmoji = \"❄\";\nelse if (temperature < 28) tempEmoji = \"🌥\";\n\n// Create a clean, alert-style message\nconst message = `━━━━━━━━━━━━━━━\n${tempEmoji} *Weather Alert – Kanpur*\n━━━━━━━━━━━━━━━\n🌡 *Temperature:* ${temperature}°C\n💧 *Humidity:* ${humidity}%\n💨 *Wind Speed:* ${windSpeed} m/s\n🕒 *Report Time:* ${reportTime}\n━━━━━━━━━━━━━━━\n_Source: Open-Meteo_`;\n\n// Return formatted message (Telegram supports Markdown)\nreturn [\n  {\n    json: {\n      message\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -272,
+        672
+      ],
+      "id": "86431b86-9a6f-4874-a121-b6f36082c25c",
+      "name": "Code1"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 18,
+              "triggerAtMinute": 15
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -720,
+        576
+      ],
+      "id": "d8b4cd17-1805-4abb-8367-1b43885a9007",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "chatId": "={{$json[\"chat_id\"]}}",
+        "text": "You are now subscribed to daily weather updates! 🌤",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        624,
+        160
+      ],
+      "id": "427f38af-765d-4358-921e-c39d9a69fe37",
+      "name": "Send a text message1",
+      "webhookId": "932df8bc-fa13-47cc-89ec-81f72a293b0d",
+      "credentials": {
+        "telegramApi": {
+          "id": "FD7kgDEG96fdlJPA",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1Kj6wtbfPEQKgLEXhVTnXLFmKhgK2miCzoODIa-s7HwM",
+          "mode": "list",
+          "cachedResultName": "mausam users",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Kj6wtbfPEQKgLEXhVTnXLFmKhgK2miCzoODIa-s7HwM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Kj6wtbfPEQKgLEXhVTnXLFmKhgK2miCzoODIa-s7HwM/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        -272,
+        480
+      ],
+      "id": "d0f224dd-6399-40bb-b61b-d230b2d3b276",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "DPOhW2XzLrw4kAZ6",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -48,
+        576
+      ],
+      "id": "ac6359b2-2824-4af2-b578-d229347c7a8d",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "chatId": "={{$json[\"chat_id\"]}}",
+        "text": "={{$json[\"message\"]}}\n",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        176,
+        576
+      ],
+      "id": "da42d8ef-5464-4707-ba98-e031dc4e3f87",
+      "name": "Send a text message",
+      "webhookId": "2c88ed82-b8ab-4562-afda-7f752dedbd45",
+      "credentials": {
+        "telegramApi": {
+          "id": "FD7kgDEG96fdlJPA",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1Kj6wtbfPEQKgLEXhVTnXLFmKhgK2miCzoODIa-s7HwM",
+          "mode": "list",
+          "cachedResultName": "mausam users",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Kj6wtbfPEQKgLEXhVTnXLFmKhgK2miCzoODIa-s7HwM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Kj6wtbfPEQKgLEXhVTnXLFmKhgK2miCzoODIa-s7HwM/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        -496,
+        256
+      ],
+      "id": "09ec54f3-5f45-4037-9d1a-677b40aef26a",
+      "name": "Get row(s) in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "DPOhW2XzLrw4kAZ6",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "045cc94c-322e-4613-b4b3-e9fa7863a8f6",
+              "leftValue": "={{$json[\"message\"] && $json[\"message\"][\"text\"]}}",
+              "rightValue": "/start",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -496,
+        64
+      ],
+      "id": "7170f35f-d094-4f99-9546-4f4908b1cf15",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get all items from the input\nconst items = $input.all();\n\n// Filter items where chat_id !== from.id\nconst filtered = items.filter(item => {\n  const fromId = item.json.message?.from?.id;\n  const chatId = item.json.chat_id;\n  return fromId !== chatId;\n});\n\n// Extract only the from.id values\nconst ids = filtered.map(item => item.json.message?.from?.id);\n\n// Remove duplicates\nconst uniqueIds = [...new Set(ids)];\n\n// Return as items for n8n\nreturn uniqueIds.map(id => ({ json: { from_id: id } }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -48,
+        160
+      ],
+      "id": "fcb3835e-7adb-4717-a24b-5fa75a28e624",
+      "name": "Code2"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -272,
+        160
+      ],
+      "id": "9fb5b9fd-f837-4eea-8c6f-4a4deb94ce82",
+      "name": "Merge1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get row(s) in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "Code2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code2": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "33de54a6-cd57-4238-a92f-8f8446264a3d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e0d1ab7b13c90f7f6cabe91b842d7fb6216aa1165f2f2349509c63e3e4191fd8"
+  },
+  "id": "hAsDIPotfdUVONo6",
+  "tags": []
+}
